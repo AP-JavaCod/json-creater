@@ -13,66 +13,86 @@ import ru.objectcat.jsonstruct.creater.annotation.FieldJSON;
 import ru.objectcat.jsonstruct.creater.annotation.TypeFieldMethod;
 
 public class JSONCreater {
-
+	
 	public static JSONObject toJSON(Object object) throws IllegalAccessException, InvocationTargetException {
 		JSONObject json = new JSONObject();
-		Class<?> type = object.getClass();
-		for(Method method : type.getDeclaredMethods()) {
-			GetMethodJSON met = method.getAnnotation(GetMethodJSON.class);
-			if(met != null) {
+		getMethod(object, json);
+		getField(object, json);
+		return json;
+	}
+	
+	public static void getMethod(Object object, JSONObject json) throws InvocationTargetException, IllegalAccessException {
+		for(Method method : object.getClass().getDeclaredMethods()) {
+			GetMethodJSON annotation = method.getAnnotation(GetMethodJSON.class);
+			if(annotation != null) {
 				method.setAccessible(true);
-				String key = met.name();
+				String key = annotation.name();
 				Object value = method.invoke(object);
 				json.put(key, value);
 			}
 		}
-		for(Field field : type.getDeclaredFields()) {
-			FieldJSON ann = field.getAnnotation(FieldJSON.class);
-			if(ann != null && (ann.method() == TypeFieldMethod.GET || ann.method() == TypeFieldMethod.ALL)) {
-				String key = field.getName();
+	}
+	
+	public static void getField(Object object, JSONObject json) throws InvocationTargetException, IllegalAccessException {
+		for(Field field: object.getClass().getDeclaredFields()) {
+			FieldJSON annotation = field.getAnnotation(FieldJSON.class);
+			if(annotation != null && (annotation.method() == TypeFieldMethod.GET || annotation.method() == TypeFieldMethod.ALL)) {
 				field.setAccessible(true);
+				String key = field.getName();
 				Object value = field.get(object);
 				json.put(key, value);
 			}
 		}
-		return json;
 	}
 	
 	public static <T> T toObject(JSONObject json, Class<T> type) throws InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException {
-		T object = null;  
+		T object = instanceObject(json, type);
+		setMethod(json, object);
+		setField(json, object);
+		return object;
+	}
+	
+	public static <T> T instanceObjectDefault(Class<T> type) throws InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException {
+		return type.getConstructor().newInstance();
+	}
+	
+	public static <T> T instanceObject(JSONObject json, Class<T> type) throws InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException  {
 		for(Constructor<?> constructor : type.getConstructors()) {
-			ConstructorJSON constructorJSON = constructor.getAnnotation(ConstructorJSON.class);
-			if(constructorJSON != null) {
-				Class<?>[] argumentsType = constructorJSON.arguments();
-				String[] argumentsName = constructorJSON.names();
+			ConstructorJSON annotation = constructor.getAnnotation(ConstructorJSON.class);
+			if(annotation != null) {
+				Class<?>[] argumentsType = annotation.arguments();
+				String[] argumentsName = annotation.names();
 				Object[] values = convertArguments(json, argumentsType, argumentsName);
-				object = type.getConstructor(argumentsType).newInstance(values);
-				break;
+				return type.getConstructor(argumentsType).newInstance(values);
 			}
 		}
-		if(object == null) {
-			object = type.getConstructor().newInstance();
-		}
-		for(Method method : type.getDeclaredMethods()) {
-			SetMethodJSON add = method.getAnnotation(SetMethodJSON.class);
-			if(add != null) {
-				Class<?>[] argumentsType = add.arguments();
-				String[] argumentsName = add.names();
+		return instanceObjectDefault(type);
+	}
+	
+	public static void setMethod(JSONObject json, Object object) throws InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException {
+		for(Method method : object.getClass().getDeclaredMethods()) {
+			SetMethodJSON annotation = method.getAnnotation(SetMethodJSON.class);
+			if(annotation != null) {
+				Class<?>[] argumentsType = annotation.arguments();
+				String[] argumentsName = annotation.names();
 				Object[] values = convertArguments(json, argumentsType, argumentsName);
 				method.setAccessible(true);
 				method.invoke(object, values);
 			}
 		}
+	}
+	
+	public static void setField(JSONObject json, Object object) throws InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException {
+		Class<?> type = object.getClass();
 		for(Field field : type.getDeclaredFields()) {
-			FieldJSON ann = field.getAnnotation(FieldJSON.class);
-			if(ann != null && (ann.method() == TypeFieldMethod.SET || ann.method() == TypeFieldMethod.ALL)) {
+			FieldJSON annotation = field.getAnnotation(FieldJSON.class);
+			if(annotation != null && (annotation.method() == TypeFieldMethod.SET || annotation.method() == TypeFieldMethod.ALL)) {
 				String key = field.getName();
 				Object value = json.get(key);
 				field.setAccessible(true);
-				field.set(object, convertJSON(value, field.getType()));
+				field.set(object, convertJSON(value, type));
 			}
 		}
-		return object;
 	}
 	
 	private static Object[] convertArguments(JSONObject json, Class<?>[] types, String names[]) throws InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException {

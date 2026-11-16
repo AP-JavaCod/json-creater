@@ -1,9 +1,8 @@
 package ru.objectcat.jsonstruct.creater;
 
-import ru.objectcat.jsonstruct.JSONObject;
-
 import java.lang.reflect.InvocationTargetException;
 
+import ru.objectcat.jsonstruct.JSONObject;
 import ru.objectcat.jsonstruct.JSONAdapter;
 
 public class JSONCustom implements JSONAdapter{

@@ -2,6 +2,10 @@ Convert an object to JSON
 
 implemented in java 17
 
+# Update
+
+- The steps from transforming an object have been moved an object have been moved out of the methods, which makes is possible to eliminate unnecessary steps
+
 # Examples
 
 User class:
@@ -86,13 +90,12 @@ maven:
 <dependency>
   		<groupId>ru.object-cat.jsonstruct</groupId>
   		<artifactId>json-creater</artifactId>
-		<version>1.0.0</version>
+		<version>1.0.1</version>
   	</dependency>
 ```
 
 module java:
 
 ```
-requires ru.objectcat.base;
 requires ru.objectcat.create;
 ```
