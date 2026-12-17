@@ -98,7 +98,7 @@ public class JSONCreater {
 	private static Object[] convertArguments(JSONObject json, Class<?>[] types, String names[]) throws InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException {
 		int size = types.length;
 		if(size != names.length) {
-			throw new RuntimeException();
+			throw new IllegalArgumentException("This sizes of the 'types' and 'names' aeeays do not match");
 		}
 		Object[] values = new Object[size];
 		for(int i = 0; i < size; i++) {
